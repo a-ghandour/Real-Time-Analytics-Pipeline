@@ -1,5 +1,6 @@
 import { KafkaJS } from '@confluentinc/kafka-javascript';
-import { KAFKA_BOOTSTRAP_SERVERS, KAFKA_TOPIC } from './config.js';
+import config from '../config.json' with { type: 'json' };
+const { KAFKA_BOOTSTRAP_SERVERS, KAFKA_TOPIC } = config;
 
 const kafka = new KafkaJS.Kafka({
   'bootstrap.servers': KAFKA_BOOTSTRAP_SERVERS,

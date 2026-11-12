@@ -1,6 +1,7 @@
 import express from 'express';
 import { track, onlyHost, connectProducer } from './utils.js';
-import { PORT, HOSTS, ARTICLES, POSTS, TAGS, DATASETS, USER_ID_MAX_LEN, USER_ID_PATTERN } from './config.js';
+import config from '../config.json' with { type: 'json' };
+const { PORT, HOSTS, ARTICLES, POSTS, TAGS, DATASETS } = config;
 
 const app = express();
 app.set('trust proxy', true); 

@@ -1,0 +1,51 @@
+{
+  "PORT": 3000,
+  "HOSTS": [
+    "techcreator.io",
+    "devblog.com",
+    "datacatalog.com"
+  ],
+  "ARTICLES": [
+    "flink-watermarks-explained",
+    "kafka-partitioning-101",
+    "exactly-once-semantics-in-kafka",
+    "cdc-pipelines-with-debezium",
+    "schema-registry-avro-vs-protobuf",
+    "streaming-joins-in-flink-sql",
+    "backpressure-and-flow-control",
+    "event-time-vs-processing-time",
+    "compacted-topics-deep-dive",
+    "running-flink-on-kubernetes"
+  ],
+  "POSTS": [
+    "a-practical-guide-to-uuidv7",
+    "writing-a-kafka-consumer-in-node",
+    "understanding-backpressure-in-node-streams",
+    "postmortem-of-a-rebalance-storm",
+    "esm-vs-cjs-two-years-later",
+    "zero-downtime-deploys-with-rolling-restarts",
+    "benchmarking-express-middlewares",
+    "the-case-for-boring-technology",
+    "docker-networking-pitfalls",
+    "our-kafka-lag-runbook",
+    "logging-with-context-in-node",
+    "grpc-vs-rest-for-internal-apis"
+  ],
+  "TAGS": ["kafka", "flink", "node", "streaming"],
+  "DATASETS": [
+    "ds-1001",
+    "ds-1002",
+    "ds-1003",
+    "ds-1004",
+    "ds-1005",
+    "ds-1006",
+    "ds-1007",
+    "ds-1008",
+    "ds-1009",
+    "ds-1010",
+    "ds-1011",
+    "ds-1012"
+  ],
+  "KAFKA_BOOTSTRAP_SERVERS": "localhost:9092",
+  "KAFKA_TOPIC": "web_events"
+}
