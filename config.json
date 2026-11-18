@@ -1,9 +1,9 @@
 {
-  "HOSTS": [
-    "techcreator.io",
-    "devblog.com",
-    "datacatalog.com"
-  ],
+  "HOSTS": {
+    "techcreator.io": 0.5,
+    "devblog.com": 0.3,
+    "datacatalog.com": 0.2
+  },
   "ARTICLES": [
     "flink-watermarks-explained",
     "kafka-partitioning-101",
@@ -61,7 +61,7 @@
     "Mozilla/5.0 (X11; Linux x86_64; rv:132.0) Gecko/20100101 Firefox/132.0",
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0",
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0",
-    "Mozilla/5.0 (iPad; CPU OS 17_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.7 Mobile/15E148 Safari/604.1",
+    "Mozilla/5.0 (iPad; CPU OS 17_7 like Mac OS X) AppleWebKit/537.36 (KHTML, like Gecko) Version/17.7 Mobile/15E148 Safari/604.1",
     "Mozilla/5.0 (X11; Ubuntu; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36"
   ],
   "REFERERS": [
@@ -84,5 +84,95 @@
     "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
     "https://www.youtube.com/redirect?event=video_description&q=https%3A%2F%2Ftechcreator.io",
     "direct"
-  ]
+  ],
+  "DWELL": {
+    "_README": "Refactored Lognormal Dwell Model: target_median = class.base_median * host.speed_multiplier; dwell = clamp(round(LogNormal(ln(target_median), class.sigma)), class.min_s, min(host.hard_cap_s, class.max_s)). All intra-session dwells strictly bounded below FLINK_SESSION_GAP_S (300s).",
+    "NUM_VUSERS": 10,
+    "SESSION_GAP_MIN": 330,
+    "SESSION_GAP_MAX": 900,
+    "FLINK_SESSION_GAP": 300,
+    "REQUEST_TIMEOUT": 10,
+    "GLOBAL_HARD_CAP": 250,
+    "CLASSES": {
+      "hub":     { "base_median": 10, "min": 5,  "max": 30,  "sigma": 0.6 },
+      "scan":    { "base_median": 18, "min": 8,  "max": 50,  "sigma": 0.7 },
+      "content": { "base_median": 60, "min": 20, "max": 220, "sigma": 0.8 },
+      "form":    { "base_median": 35, "min": 12, "max": 100, "sigma": 0.5 }
+    }
+  },
+  "HOST_PROFILES": {
+    "techcreator.io": {
+      "hard_cap": 240,
+      "speed_multiplier": 1.15,
+      "ROUTES": {
+        "root":          { "path": "/", "class": "hub" },
+        "articles":      { "path": "/articles", "class": "scan" },
+        "articles_slug": { "path": "/articles/:slug", "class": "content", "param": { "slug": "ARTICLES" } },
+        "newsletter":    { "path": "/newsletter", "class": "form" },
+        "about":         { "path": "/about", "class": "scan" }
+      },
+      "ENTRY": {
+        "root": 0.55,
+        "articles": 0.15,
+        "articles_slug": 0.2,
+        "about": 0.04,
+        "newsletter": 0.06
+      },
+      "TRANSITIONS": {
+        "root":          { "articles": 0.6, "newsletter": 0.05, "about": 0.05, "exit": 0.3 },
+        "articles":      { "articles_slug": 0.7, "root": 0.1, "exit": 0.2 },
+        "articles_slug": { "articles_slug": 0.25, "articles": 0.25, "newsletter": 0.1, "exit": 0.4 },
+        "newsletter":    { "root": 0.2, "exit": 0.8 },
+        "about":         { "root": 0.4, "articles": 0.3, "exit": 0.3 }
+      }
+    },
+    "devblog.com": {
+      "hard_cap": 180,
+      "speed_multiplier": 0.85,
+      "ROUTES": {
+        "root":       { "path": "/", "class": "hub" },
+        "posts":      { "path": "/posts", "class": "scan" },
+        "posts_slug": { "path": "/posts/:slug", "class": "content", "param": { "slug": "POSTS" } },
+        "tags_tag":   { "path": "/tags/:tag", "class": "hub", "param": { "tag": "TAGS" } }
+      },
+      "ENTRY": {
+        "root": 0.5,
+        "posts": 0.15,
+        "posts_slug": 0.3,
+        "tags_tag": 0.05
+      },
+      "TRANSITIONS": {
+        "root":       { "posts": 0.55, "tags_tag": 0.05, "exit": 0.4 },
+        "posts":      { "posts_slug": 0.54, "tags_tag": 0.135, "exit": 0.225, "root": 0.1 },
+        "posts_slug": { "posts": 0.25, "posts_slug": 0.15, "tags_tag": 0.1, "exit": 0.5 },
+        "tags_tag":   { "posts_slug": 0.495, "posts": 0.225, "exit": 0.18, "root": 0.1 }
+      }
+    },
+    "datacatalog.com": {
+      "hard_cap": 240,
+      "speed_multiplier": 1.0,
+      "ROUTES": {
+        "root":            { "path": "/", "class": "hub" },
+        "search":          { "path": "/search", "class": "scan" },
+        "datasets":        { "path": "/datasets", "class": "scan" },
+        "datasets_id":     { "path": "/datasets/:id", "class": "content", "param": { "id": "DATASETS" } },
+        "request":         { "path": "/request", "class": "form" },
+        "request_success": { "path": "/request/success", "class": "hub" }
+      },
+      "ENTRY": {
+        "root": 0.45,
+        "datasets": 0.25,
+        "datasets_id": 0.2,
+        "search": 0.1
+      },
+      "TRANSITIONS": {
+        "root":            { "search": 0.3, "datasets": 0.45, "exit": 0.25 },
+        "search":          { "datasets_id": 0.495, "datasets": 0.225, "exit": 0.18, "root": 0.1 },
+        "datasets":        { "datasets_id": 0.63, "search": 0.09, "exit": 0.18, "root": 0.1 },
+        "datasets_id":     { "datasets_id": 0.1, "datasets": 0.2, "request": 0.25, "exit": 0.45 },
+        "request":         { "request_success": 0.65, "exit": 0.35 },
+        "request_success": { "exit": 1.0 }
+      }
+    }
+  }
 }
