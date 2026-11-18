@@ -1,19 +1,19 @@
 # /// script
 # requires-python = ">=3.14"
 # dependencies = [
-#     "requests>=2.34.2",
+#     "aiohttp>=3.14.5",
+#     "dotenv>=0.9.9",
 # ]
 # ///
-import requests
+import aiohttp
 import random
 import math
-import numpy as np
 import asyncio
 import json
 from dotenv import dotenv_values
 
-env_vars = dotenv_values(".env") 
-with open("config.json", "r") as f:
+env_vars = dotenv_values("../.env") 
+with open("../config.json", "r") as f:
     config = json.load(f)
 
 BASE_URL = env_vars["BASE_URL"]
@@ -35,22 +35,30 @@ dwell_config = config.get("DWELL", {})
 classes = dwell_config.get("CLASSES", {})
 users = list()
 for idx, ip in enumerate(ips):
-    user = headers.copy()
-    user["X-Forwarded-For"] = ip
-    user["User-Agent"] = random.choice(user_agents)
-    user["seed"] = 42 + idx
+    user = {"seed": 42 + idx, "headers": dict(headers)}
+    user["headers"]["X-Forwarded-For"] = ip
+    user["headers"]["User-Agent"] = random.choices(user_agents, k=1)[0]
     users.append(user)
+
+tasks = random.choices(users, k=dwell_config["NUM_VUSERS"])
+async def main(tasks):
+    async with aiohttp.ClientSession(
+        timeout= aiohttp.ClientTimeout(total= dwell_config["REQUEST_TIMEOUT"])) as session:
+        await asyncio.gather(*(user_loop(session, user) for user in tasks))
 
 
 async def user_loop(client, user):
-    rng = random.Random(user["seed"])                 
+    rng = random.Random(user["seed"])                
     while True:                                       
         host = rng.choices(host_names, weights=host_weights, k=1)[0]
         host_config = host_profiles[host]
         entry_dict = host_profiles[host]["ENTRY"]
         page = rng.choices(list(entry_dict.keys()), weights=list(entry_dict.values()), k=1)[0]
-        ref = rng.choice(referers, k=1)[0]
-        await visit(client, user, host, page, ref)
+        ref = rng.choices(referers, k=1)[0]
+        user["headers"]["Referer"] = ref
+        user["headers"]["Host"] = host
+        page_path = host_config["ROUTES"][page]["path"]
+        await visit(client, user["headers"], page_path)
         while True:                          
             page_class = classes[host_config["ROUTES"][page]["class"]]
             median = page_class["base_median"] * host_config["speed_multiplier"]
@@ -61,12 +69,26 @@ async def user_loop(client, user):
                          min(page_class["max"] * host_config["speed_multiplier"], dwell_time))
             sleep_time = min(sleep_time, host_config["hard_cap"])
             await asyncio.sleep(sleep_time)
-            # nxt = pick_next(rng, TRANSITIONS[host][page])    
             page_transitions = host_config["TRANSITIONS"][page]
             nxt = rng.choices(list(page_transitions.keys()), weights=list(page_transitions.values()), k=1)[0]
+            previous_page_path = host_config["ROUTES"][page]["path"]
             if nxt == "exit":
-                break                                   # leave silently — no event
+                break
+
+            ref, page = f"https://{host}{previous_page_path}", nxt
             page_path = host_config["ROUTES"][page]["path"]
-            ref, page = f"https://{host}{page_path}", nxt
-            await visit(client, user, host, page, ref)
-        await asyncio.sleep(rng.uniform(*EXIT_GAP))
+            user["headers"]["Referer"] = ref
+            await visit(client, user["headers"], page_path)
+        await asyncio.sleep(rng.uniform(dwell_config["SESSION_GAP_MIN"], dwell_config["SESSION_GAP_MAX"]))
+        
+        
+async def visit(client, user, page_path):
+    try:
+        async with client.get(f"{BASE_URL}{page_path}", headers=user) as response:
+            await response.read()
+    except asyncio.TimeoutError:
+        print(f"Timed out: {BASE_URL}{page_path}")  
+    except aiohttp.ClientError as exc:
+        print(f"Request failed for {BASE_URL}{page_path}: {exc}")
+
+asyncio.run(main(tasks))

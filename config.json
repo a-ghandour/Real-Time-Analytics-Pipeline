@@ -87,7 +87,7 @@
   ],
   "DWELL": {
     "_README": "Refactored Lognormal Dwell Model: target_median = class.base_median * host.speed_multiplier; dwell = clamp(round(LogNormal(ln(target_median), class.sigma)), class.min_s, min(host.hard_cap_s, class.max_s)). All intra-session dwells strictly bounded below FLINK_SESSION_GAP_S (300s).",
-    "NUM_VUSERS": 10,
+    "NUM_VUSERS": 2,
     "SESSION_GAP_MIN": 330,
     "SESSION_GAP_MAX": 900,
     "FLINK_SESSION_GAP": 300,
