@@ -1,7 +1,10 @@
 import express from 'express';
 import { track, onlyHost, connectProducer } from './utils.js';
+import dotenv from 'dotenv';
 import config from '../config.json' with { type: 'json' };
-const { PORT, HOSTS, ARTICLES, POSTS, TAGS, DATASETS } = config;
+const { HOSTS, ARTICLES, POSTS, TAGS, DATASETS } = config;
+dotenv.config({ path: '../.env' });
+const PORT = process.env.PORT || 3000;
 
 const app = express();
 app.set('trust proxy', true); 
@@ -120,7 +123,7 @@ app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
 const bootstrap = async () => {
   await connectProducer(); 
   app.listen(PORT, () => {
-    console.log(`listening on :${PORT} for ${HOSTS.join(', ')} `);
+    console.log(`listening on :${PORT} for ${Object.keys(HOSTS).join(', ')} `);
   });
 };
 
