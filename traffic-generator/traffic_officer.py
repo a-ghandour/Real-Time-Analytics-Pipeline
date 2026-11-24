@@ -57,15 +57,21 @@ async def main(tasks):
 async def user_loop(client, user):
     rng = random.Random(user["seed"])                
     while True:                                       
+        session_headers = dict(user["headers"]) #to ensure each session has its own copy of headers and avoid stale headers from previous sessions
         host = rng.choices(host_names, weights=host_weights, k=1)[0]
         host_config = host_profiles[host]
-        user["headers"]["Host"] = host
-        hits = await user_session(host, host_config, client, user, rng)
+        session_headers["Host"] = host
+        hits = 0
+        try:
+            hits = await user_session(session_headers,host, host_config, client, user, rng)
+        except Exception as e:
+            print(f"Error in user session for host {host}: {e}")
+            
         if hits == 0:
             continue
         await asyncio.sleep(rng.uniform(dwell_config["SESSION_GAP_MIN"], dwell_config["SESSION_GAP_MAX"]))
         
-async def user_session(host, host_config, client, user, rng):
+async def user_session(session_headers, host, host_config, client, user, rng):
     hits = 0
     page = ""
     page_path = ""
@@ -82,17 +88,14 @@ async def user_session(host, host_config, client, user, rng):
         if page == "exit":
             return hits
         page_path = host_config["ROUTES"][page]["path"]
-        user["headers"]["Referer"] = ref
-        package = await visit(client, user["headers"], page_path)
+        session_headers["Referer"] = ref
+        package = await visit(client, session_headers, page_path)
+        retries = 0
+        while retries < 3 and package is Status.RETRY:
+            package = await visit(client, session_headers, page_path)
+            retries += 1
         
-        if package is Status.RETRY:
-            for i in range(3):
-                if package is Status.SUCCESS:
-                    break
-                package = await visit(client, user["headers"], page_path)
-                if i == 2 and package is Status.RETRY:
-                    return hits
-        elif package is Status.CLIENT_ERROR:
+        if package is not Status.SUCCESS:
             return hits
         
         hits += 1
