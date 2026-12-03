@@ -1,10 +1,3 @@
-# /// script
-# requires-python = ">=3.14"
-# dependencies = [
-#     "aiohttp>=3.14.5",
-#     "dotenv>=0.9.9",
-# ]
-# ///
 import time
 
 import aiohttp

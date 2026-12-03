@@ -1,9 +1,9 @@
 import { KafkaJS } from '@confluentinc/kafka-javascript';
 import dotenv from 'dotenv';
 dotenv.config({ path: '../.env' });
-const { KAFKA_BOOTSTRAP_SERVERS, KAFKA_TOPIC } = process.env;
+const { KAFKA_EXTERNAL_SERVERS, KAFKA_TOPIC } = process.env;
 const kafka = new KafkaJS.Kafka({
-  'bootstrap.servers': KAFKA_BOOTSTRAP_SERVERS,
+  'bootstrap.servers': KAFKA_EXTERNAL_SERVERS,
 });
 
 const producer = kafka.producer({
