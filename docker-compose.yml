@@ -23,6 +23,8 @@ services:
       - ./.env:/opt/.env
     ports:
       - "8081:8081"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     command: jobmanager
     depends_on:
       - kafka
@@ -30,6 +32,7 @@ services:
       - |
         FLINK_PROPERTIES=
         jobmanager.rpc.address: jobmanager
+        taskmanager.numberOfTaskSlots: 4
 
   taskmanager:
     build: .
@@ -39,10 +42,13 @@ services:
     depends_on:
       - jobmanager
     command: taskmanager
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
       - |
         FLINK_PROPERTIES=
         jobmanager.rpc.address: jobmanager
+        taskmanager.numberOfTaskSlots: 4
 
 volumes:
   kafka_volume:
