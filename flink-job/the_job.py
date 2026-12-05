@@ -16,6 +16,7 @@ POSTGRES_PASSWORD = os.environ["POSTGRES_PASSWORD"]
 def log_processing_table_api():
     env_settings = EnvironmentSettings.in_streaming_mode()
     t_env = TableEnvironment.create(env_settings)
+    t_env.get_config().set("table.exec.source.idle-timeout", "30 s")
     pattern = "yyyy-MM-dd''T''HH:mm:ss.SSS''Z''"
     
     # 1. Define Kafka Source
@@ -26,8 +27,9 @@ def log_processing_table_api():
             host STRING,
             referer STRING,
             user_agent STRING,
-            event_time TIMESTAMP(3),
-            WATERMARK FOR event_time AS event_time - INTERVAL '10' SECOND
+            event_time STRING,
+            event_timestamp AS TO_TIMESTAMP(event_time, '{pattern}'),
+            WATERMARK FOR event_timestamp AS event_timestamp - INTERVAL '10' SECOND
         ) WITH (
             'connector' = 'kafka',
             'topic' = '{KAFKA_TOPIC}',
@@ -43,13 +45,13 @@ def log_processing_table_api():
     t_env.execute_sql(f"""
         CREATE TABLE postgres_sink (
             host STRING,
-            window_start_timestamp TIMESTAMP(3),
-            window_end_timestamp TIMESTAMP(3),
+            window_start_timestamp TIMESTAMP,
+            window_end_timestamp TIMESTAMP,
             event_count BIGINT
         ) WITH (
             'connector' = 'jdbc',
             'url' = '{POSTGRES_URL}',
-            'table-name' = '    ',
+            'table-name' = 'aggregated_web_events',
             'username' = '{POSTGRES_USER}',
             'password' = '{POSTGRES_PASSWORD}',
             'sink.buffer-flush.max-rows' = '100',
@@ -66,10 +68,10 @@ def log_processing_table_api():
             window_end, 
             COUNT(*) as event_count
         FROM TABLE(
-            TUMBLE(TABLE web_events, DESCRIPTOR(event_time), INTERVAL '5' MINUTE)
+            TUMBLE(TABLE web_events, DESCRIPTOR(event_timestamp), INTERVAL '1' MINUTE)
         )
         GROUP BY host, window_start, window_end
-    """)
+    """).wait()
 
 if __name__ == "__main__":
     log_processing_table_api()
